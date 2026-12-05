@@ -4,9 +4,7 @@ import cvxpy as cp
 import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 import seaborn as sns
-import json
 
 from demand_xgboost import evaluate_xg_boost
 
@@ -478,27 +476,27 @@ def relabel_legend(labels, ax=None):
 #------------------------------------------------------------------------------------------------
 # Paper Figure Size
 #------------------------------------------------------------------------------------------------
-def paper_figsize():
+def paper_figsize(wh=2):
     """
-    Default figure width with a 1:2 height-to-width ratio, matching the paper figures.
+    Default 2:1 width to height ratio, matching the paper figures.
 
     Parameters
     ----------
-    None
+    wh: width to height scaling
 
     Returns
     -------
-    figsize: (width, width / 2) from the current matplotlib default width (inches)
+    figsize
     """
     width, _ = plt.rcParams["figure.figsize"]
-    return (width, width / 2)
+    return (width, width / wh)
 
 
 #------------------------------------------------------------------------------------------------
 # Plot Simulation
 #------------------------------------------------------------------------------------------------
 # simulate demand response over time period
-def plot_simulation(time, pi, N, D_scenarios, D, E, l, fill, date, community):
+def plot_simulation(time, pi, N, D_scenarios, D, E, l, date, community, fill, wh=2, ax=None):
     """
     Plots one day's tariff solution and its effect on demand scenarios and actual demand.
 
@@ -514,6 +512,7 @@ def plot_simulation(time, pi, N, D_scenarios, D, E, l, fill, date, community):
     fill: If True, simulate demand shifting
     date: Date to simulate
     community: Community name
+    wh: width to height scaling
 
     Returns
     -------
@@ -523,7 +522,11 @@ def plot_simulation(time, pi, N, D_scenarios, D, E, l, fill, date, community):
     scenario_colors = cmap(np.linspace(0.0, 0.4, N))
     real_color = "firebrick"
 
-    fig, ax1 = plt.subplots(figsize=paper_figsize())
+    standalone = ax is None
+    if standalone:
+        fig, ax1 = plt.subplots(figsize=paper_figsize(wh))
+    else:
+        ax1 = ax
     # pi on first axis
     ax1.bar(time, pi, color="olive", alpha=0.5)
     ax1.set_xlabel('Time (h)')
@@ -544,15 +547,16 @@ def plot_simulation(time, pi, N, D_scenarios, D, E, l, fill, date, community):
 
     ax2.plot(time, D, color=real_color, linestyle="--")
     ax2.set_ylabel("Demand (kWh)")
-    ax2.legend(loc="upper left")
-    print(f"Peak Shaving Simulation - Community {community} on {date.strftime('%Y-%m-%d')}")
-    plt.show()
+    if standalone:
+        print(f"Peak Shaving Simulation - Community {community} on {date.strftime('%Y-%m-%d')}")
+        plt.show()
+    return ax2
 
 
 #------------------------------------------------------------------------------------------------
 # Regret Histogram
 #------------------------------------------------------------------------------------------------
-def plot_regret_histogram(metrics_beta, beta, palette, labels, ymax=30):
+def plot_regret_histogram(metrics_beta, beta, palette, labels, ymax=30, wh=2):
     """
     Histogram of regret (peak demand minus perfect-foresight peak demand) for each algorithm.
 
@@ -563,12 +567,13 @@ def plot_regret_histogram(metrics_beta, beta, palette, labels, ymax=30):
     palette: Mapping from method name to color
     labels: Mapping from method name to legend label
     ymax: Upper limit of y-axis
+    wh: width to height scaling
 
     Returns
     -------
     None
     """
-    plt.figure(figsize=paper_figsize())
+    plt.figure(figsize=paper_figsize(wh))
     sns.histplot(data = metrics_beta, x="regret", bins=20, hue="Method_cvar", palette=palette, element='step', fill=True, alpha=0.5)
     plt.ylim(0,ymax)
     plt.xlabel("Regret (kWh)")
@@ -581,7 +586,7 @@ def plot_regret_histogram(metrics_beta, beta, palette, labels, ymax=30):
 #------------------------------------------------------------------------------------------------
 # Regret vs. Original Peak Demand
 #------------------------------------------------------------------------------------------------
-def plot_regret_vs_original_peak(metrics_beta, beta, palette, labels):
+def plot_regret_vs_original_peak(metrics_beta, beta, palette, labels, wh):
     """
     Scatter plot of regret vs. baseline peak demand, for each algorithm.
 
@@ -591,12 +596,13 @@ def plot_regret_vs_original_peak(metrics_beta, beta, palette, labels):
     beta: CVaR confidence level
     palette: Mapping from method name to color
     labels: Mapping from method name to legend label
+    wh: width to height scaling
 
     Returns
     -------
     None
     """
-    plt.figure(figsize=paper_figsize())
+    plt.figure(figsize=paper_figsize(wh))
     sns.scatterplot(data=metrics_beta, x="peak_demand_original", y="regret", hue="Method_cvar", palette=palette, alpha=0.75)
     plt.xlabel("Demand (kWh)")
     plt.ylabel("Regret")
@@ -608,7 +614,7 @@ def plot_regret_vs_original_peak(metrics_beta, beta, palette, labels):
 #------------------------------------------------------------------------------------------------
 # Revenue Histogram
 #------------------------------------------------------------------------------------------------
-def plot_revenue_histogram(metrics_beta, beta, R, palette, labels, height=30):
+def plot_revenue_histogram(metrics_beta, beta, R, palette, labels, height=30, wh=2):
     """
     Histogram of achieved revenue for each algorithm
 
@@ -620,12 +626,13 @@ def plot_revenue_histogram(metrics_beta, beta, R, palette, labels, height=30):
     palette: Mapping from method name to color
     labels: Mapping from method name to legend label
     height: Upper limit of y-axis and height of target line
+    wh: width to height scaling
 
     Returns
     -------
     None
     """
-    plt.figure(figsize=paper_figsize())
+    plt.figure(figsize=paper_figsize(wh))
     sns.histplot(data = metrics_beta, x="R_sum_cvar", bins=20, hue="Method_cvar", palette=palette, element='step', fill=True, alpha=0.5)
     plt.vlines(R, 0, height, color="red", linestyle="--", label="Revenue Target")
     plt.ylim(0,height)
@@ -639,7 +646,7 @@ def plot_revenue_histogram(metrics_beta, beta, R, palette, labels, height=30):
 #------------------------------------------------------------------------------------------------
 # Pareto Figure
 #------------------------------------------------------------------------------------------------
-def pareto_figure(metrics_cvar, metrics_benchmark, R, palette_cvar, palette_benchmark, labels, ymin=2, ymax=3):
+def pareto_figure(metrics_cvar, metrics_benchmark, R, palette_cvar, palette_benchmark, labels, ymin=2, ymax=3, wh=2):
     """
     Scatter plot of peak demand vs. revenue for each algorithm.
 
@@ -652,6 +659,7 @@ def pareto_figure(metrics_cvar, metrics_benchmark, R, palette_cvar, palette_benc
     palette_benchmark: Mapping from benchmark method name to color
     labels: Mapping from method name to legend label
     ymin, ymax: Limits of y-axis (kWh)
+    wh: width to height scaling
 
     Returns
     -------
@@ -659,7 +667,7 @@ def pareto_figure(metrics_cvar, metrics_benchmark, R, palette_cvar, palette_benc
     """
     overlapping = (abs(metrics_cvar["R_sum"] - metrics_benchmark["R_sum"]) < 0.01)
     metrics_cvar["R_sum_pareto"] = np.where(overlapping, metrics_cvar["R_sum"] + 0.02, metrics_cvar["R_sum"])
-    plt.figure(figsize=paper_figsize())
+    plt.figure(figsize=paper_figsize(wh))
     plt.vlines(R, ymin, ymax, color="slategrey", linestyle="--", label="Revenue Target")
     sns.scatterplot(data=metrics_benchmark, x="R_sum", y="peak_demand", hue="Method", palette=palette_benchmark)
     sns.scatterplot(data=metrics_cvar, x="R_sum_pareto", y="peak_demand", hue="Method", palette=palette_cvar)

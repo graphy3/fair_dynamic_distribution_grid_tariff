@@ -159,8 +159,8 @@ def load_iflex_aggregate(price_elasticity, grid_charge, eur_to_nok, MERGED_DATA_
     demand_for_log = raw["Demand_kWh"].clip(lower=1e-9)
     total_price_for_log = (raw["Energy_Experiment_Price_NOK_kWh"] + grid_charge).clip(lower=1e-9)
     energy_price_for_log = raw["Energy_Price_NOK_kWh"].clip(lower=1e-9)
-    raw["Demand_kWh_pre_price"] = np.log(demand_for_log) - price_elasticity * np.log(total_price_for_log)
-    raw["Demand_kWh_pre_tariff"] = np.exp(price_elasticity * np.log(energy_price_for_log) + raw["Demand_kWh_pre_price"]) 
+    raw["Log_demand_kWh_pre_price"] = np.log(demand_for_log) - price_elasticity * np.log(total_price_for_log)
+    raw["Demand_kWh_pre_tariff"] = np.exp(price_elasticity * np.log(energy_price_for_log) + raw["Log_demand_kWh_pre_price"]) 
 
     df_agg = (
         raw.groupby(["TimeStep", "Date", "Hour", "From", "Group"], observed=True)

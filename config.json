@@ -44,6 +44,8 @@
   "tuning_metric": "MAE",
   "scenario_levels": [0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95],
   "price_elasticity": -0.0292,
+  "R": 12,
+  "pi_step": 0.01,
   "grid_charge": 0.5,
   "eur_to_nok": 10.3435
 }
